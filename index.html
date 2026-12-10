@@ -4,7 +4,115 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Jamie's sleep</title>
-  <link rel="stylesheet" href="assets/style.css">
+  <style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --night: #257de0;
+  --nap: #00b894;
+  --awake: #f47230;
+  --link: #1b64be;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --night: #338ced;
+    --nap: #00a888;
+    --awake: #e76624;
+    --link: #84b9f3;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+a { color: var(--link); }
+
+.page-head h1 { margin: 0; font-size: 28px; font-weight: 650; }
+.page-head .sub { margin: 4px 0 0; color: var(--text-secondary); }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+.tile, .card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.tile { padding: 14px 16px; }
+.tile .label { color: var(--text-secondary); font-size: 13px; }
+.tile .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.tile .more { color: var(--text-secondary); font-size: 13px; margin-top: 2px; }
+
+.card { padding: 18px 18px 12px; margin-bottom: 16px; min-width: 0; }
+.card-head h2 { margin: 0; font-size: 17px; font-weight: 600; }
+.card-head .hint { margin: 2px 0 0; color: var(--text-secondary); font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw.night { background: var(--night); }
+.sw.nap { background: var(--nap); }
+.sw.awake { background: var(--awake); }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair .card { margin-bottom: 16px; }
+@media (max-width: 680px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+
+.chart { margin-top: 10px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.chart text.row-label { fill: var(--text-primary); }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .axis { stroke: var(--axis); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit:hover + .hl, .chart .row:hover .hl { opacity: 1; }
+.chart .hl { fill: var(--text-primary); opacity: 0; pointer-events: none; }
+
+.tip {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+  background: var(--surface-1);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+  max-width: 260px;
+}
+.tip b { font-weight: 600; }
+.tip .k { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 6px; }
+
+.table-wrap { overflow-x: auto; margin-top: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--grid); white-space: nowrap; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 500; }
+td.notes { white-space: normal; min-width: 180px; color: var(--text-secondary); }
+.muted { color: var(--text-secondary); }
+.error { color: #dc3c3d; }
+</style>
 </head>
 <body>
   <main class="viz-root">
@@ -47,8 +155,8 @@
 
     <section class="card">
       <div class="card-head">
-        <h2>Total sleep per day, in hours</h2>
-        <p class="hint">That day's nap plus the night that starts that evening, minus time awake. A short waking with no end time counts as 10 minutes.</p>
+        <h2>Total sleep in each 24 hours, midnight to midnight</h2>
+        <p class="hint">Hours asleep in each calendar day: the end of the previous night, the nap, and the start of that night up to midnight, minus time awake. A short waking with no end time counts as 10 minutes.</p>
         <div class="legend" aria-hidden="true">
           <span><i class="sw night"></i>Night</span>
           <span><i class="sw nap"></i>Nap</span>
@@ -66,6 +174,516 @@
     </section>
   </main>
   <div class="tip" id="tip" role="tooltip" hidden></div>
-  <script src="assets/app.js"></script>
+  <!-- Saved copy of sleep_log.csv, used only when the page is opened as a file.
+       Refresh it with: python3 embed_data.py -->
+  <script type="text/csv" id="embedded-data">
+date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
+2026-12-01,07:30,rest,,,21:15,22:45; 04:45,
+2026-12-02,07:35,13:00,14:55,,22:50,01:00-03:00,Nap start approx (1ish)
+2026-12-03,08:30,13:00,15:10,,00:45,02:30-03:00,
+2026-12-04,07:50,12:45,15:10,,00:45,02:30-03:00,
+2026-12-05,08:00,rest,,,22:15,none,
+2026-12-06,07:50,rest,,,22:15,04:00 brief,
+2026-12-07,07:10,12:45,15:10,,23:10,00:45 brief,
+2026-12-08,07:30,12:45,15:35,,00:00,none,
+2026-12-09,07:20,rest,,09:35-10:10,22:15,00:30-01:00,Too comfy at 9:15pm; asleep 10:15pm
+2026-12-10,07:00,,,,,,
+</script>
+  <script>
+// Jamie's sleep tracker: reads sleep_log.csv and draws everything as plain SVG.
+(function () {
+  "use strict";
+
+  const BRIEF_MIN = 10; // a waking logged without an end time counts as 10 minutes
+  const DAY = 1440;
+  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const NS = "http://www.w3.org/2000/svg";
+
+  // ---------- parsing ----------
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+        else if (c === '"') q = false;
+        else field += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(field); field = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); field = "";
+        if (row.some((f) => f.trim() !== "")) rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    row.push(field);
+    if (row.some((f) => f.trim() !== "")) rows.push(row);
+    const head = rows.shift().map((h) => h.trim().toLowerCase());
+    return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || "").trim()])));
+  }
+
+  // Accepts "07:30", "19:05", "7:30am", "730am", "1245pm", "1ish", "~9:35".
+  // kind adjusts times typed without am/pm: "nap" and "bed" lean afternoon/evening.
+  function parseTime(raw, kind) {
+    if (!raw) return null;
+    let s = raw.toLowerCase().replace(/ish|~|approx\.?|about/g, "").replace(/\s+/g, "");
+    const ap = /(a|p)\.?m?\.?$/.exec(s);
+    if (ap) s = s.slice(0, ap.index);
+    let h, m;
+    if (s.includes(":")) { [h, m] = s.split(":").map(Number); }
+    else if (/^\d{1,2}$/.test(s)) { h = +s; m = 0; }
+    else if (/^\d{3,4}$/.test(s)) { h = +s.slice(0, -2); m = +s.slice(-2); }
+    else return null;
+    if (isNaN(h) || isNaN(m) || h > 24 || m > 59) return null;
+    if (ap) {
+      if (ap[1] === "p" && h < 12) h += 12;
+      if (ap[1] === "a" && h === 12) h = 0;
+    } else if (h <= 12) {
+      if (kind === "nap" && h < 8) h += 12;
+      if (kind === "bed" && h >= 6 && h < 12) h += 12;
+      if (kind === "bed" && h === 12) h = 0;
+    }
+    return (h % 24) * 60 + m;
+  }
+
+  function parseRange(raw, kind) {
+    if (!raw) return null;
+    const [a, b] = raw.split(/\s*[-–]\s*/);
+    const s = parseTime(a, kind), e = parseTime(b, kind);
+    return s == null || e == null ? null : { s, e: e < s ? e + DAY : e };
+  }
+
+  function parseWakings(raw) {
+    if (!raw || /^(none|no|0|-)$/i.test(raw)) return [];
+    return raw.split(";").map((p) => p.trim()).filter(Boolean).map((p) => {
+      const brief = /brief/i.test(p);
+      const clean = p.replace(/brief|,/gi, "").trim();
+      if (/[-–]/.test(clean)) {
+        const [a, b] = clean.split(/\s*[-–]\s*/);
+        const s = parseTime(a), e = parseTime(b);
+        if (s != null && e != null) return { s, e: e < s ? e + DAY : e, ranged: true, raw: p };
+      }
+      const t = parseTime(clean);
+      return t == null ? null : { s: t, e: t + BRIEF_MIN, ranged: false, brief, raw: p };
+    }).filter(Boolean);
+  }
+
+  function parseDate(raw) {
+    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(raw);
+    if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+    m = /^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/.exec(raw);
+    if (m) {
+      let y = m[3] ? +m[3] : new Date().getFullYear();
+      if (y < 100) y += 2000;
+      return new Date(y, +m[1] - 1, +m[2]);
+    }
+    return null;
+  }
+
+  // ---------- model ----------
+  // Every event is placed on one absolute minute scale: minute 0 = midnight of the first logged day.
+
+  function buildDays(records) {
+    const recs = records.map((r) => ({ r, date: parseDate(r.date) })).filter((x) => x.date);
+    recs.sort((a, b) => a.date - b.date);
+    if (!recs.length) return [];
+    const t0 = recs[0].date;
+    const days = recs.map(({ r, date }) => {
+      const base = Math.round((date - t0) / 864e5) * DAY;
+      const rest = /rest|no nap/i.test(r.nap_start || "");
+      const wake = parseTime(r.wake);
+      const ns = rest ? null : parseTime(r.nap_start, "nap");
+      const ne = rest ? null : parseTime(r.nap_end, "nap");
+      const naps = [];
+      if (ns != null && ne != null) naps.push({ s: base + ns, e: base + (ne < ns ? ne + DAY : ne), main: true });
+      (r.extra_nap || "").split(";").forEach((p) => {
+        const x = parseRange(p.trim(), "nap-am");
+        if (x) naps.push({ s: base + x.s, e: base + x.e, main: false });
+      });
+      const bedRaw = parseTime(r.bedtime, "bed");
+      // A bedtime before noon belongs to the same evening, just after midnight.
+      const bed = bedRaw == null ? null : base + bedRaw + (bedRaw < 720 ? DAY : 0);
+      const wakings = parseWakings(r.night_wakings).map((w) => {
+        const off = w.s < 720 ? DAY : 0;
+        return { ...w, s: base + w.s + off, e: base + w.e + off };
+      });
+      return {
+        date, base, r, rest,
+        wake: wake == null ? null : base + wake,
+        naps, bed, wakings,
+        wakingsLogged: (r.night_wakings || "") !== "",
+      };
+    });
+    days.forEach((d) => {
+      const next = days.find((x) => x.base === d.base + DAY);
+      d.nextWake = next && next.wake != null ? next.wake : null;
+      d.napMin = d.naps.reduce((a, n) => a + (n.e - n.s), 0);
+      if (d.bed != null && d.nextWake != null && d.nextWake > d.bed) {
+        const awake = d.wakings.reduce((a, w) => a + Math.max(0, Math.min(w.e, d.nextWake) - Math.max(w.s, d.bed)), 0);
+        d.awakeMin = awake;
+        d.nightMin = d.nextWake - d.bed - awake;
+      } else {
+        d.nightMin = null;
+        d.awakeMin = d.wakings.reduce((a, w) => a + (w.e - w.s), 0);
+      }
+      d.napLogged = d.rest || d.naps.some((n) => n.main);
+      d.totalMin = d.nightMin == null ? null : d.nightMin + d.napMin;
+    });
+    // Sleep inside each calendar day, midnight to midnight: the end of last night,
+    // that day's naps, and the start of that night (up to midnight).
+    const ov = (s, e, a, b) => Math.max(0, Math.min(e, b) - Math.max(s, a));
+    const nightIn = (n, end, a, b) =>
+      ov(n.bed, end, a, b) - n.wakings.reduce((t, w) => t + ov(Math.max(w.s, n.bed), Math.min(w.e, end), a, b), 0);
+    days.forEach((d) => {
+      const a = d.base, b = d.base + DAY;
+      const prev = days.find((x) => x.base === d.base - DAY);
+      if (!prev || prev.nightMin == null || d.bed == null || !(d.napLogged || d.naps.length)) { d.day24 = null; return; }
+      const morning = nightIn(prev, prev.nextWake, a, b);
+      const evening = nightIn(d, d.nextWake != null ? d.nextWake : b, a, b);
+      const nap = d.naps.reduce((t, n) => t + ov(n.s, n.e, a, b), 0);
+      d.day24 = { morning, evening, night: morning + evening, nap, total: morning + evening + nap };
+    });
+    return days;
+  }
+
+  // ---------- formatting ----------
+
+  const clock = (min) => {
+    let m = ((Math.round(min) % DAY) + DAY) % DAY;
+    const h = Math.floor(m / 60), mm = m % 60;
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return `${h12}:${String(mm).padStart(2, "0")}${h < 12 ? "am" : "pm"}`;
+  };
+  const tickLabel = (min) => {
+    const h = Math.floor((((min % DAY) + DAY) % DAY) / 60);
+    if (h === 0) return "12am";
+    if (h === 12) return "noon";
+    return `${h % 12}${h < 12 ? "am" : "pm"}`;
+  };
+  const dur = (min) => {
+    if (min == null) return "–";
+    const h = Math.floor(min / 60), m = Math.round(min % 60);
+    return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
+  };
+  const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+  const dayLabel = (d) => `${DOW[d.getDay()]} ${md(d)}`;
+  const avg = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // ---------- svg helpers ----------
+
+  function el(tag, attrs, parent) {
+    const n = document.createElementNS(NS, tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function text(parent, x, y, str, attrs) {
+    const t = el("text", { x, y, ...attrs }, parent);
+    t.textContent = str;
+    return t;
+  }
+  function svgFor(container, h) {
+    container.innerHTML = "";
+    const w = Math.max(300, container.clientWidth);
+    const svg = el("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h }, container);
+    return { svg, w };
+  }
+  // Pill with rounded ends; very short spans stay visible at 4px.
+  function pill(g, x1, x2, y, h, cls, fill) {
+    const w = Math.max(4, x2 - x1);
+    return el("rect", { x: x1, y, width: w, height: h, rx: Math.min(4, w / 2), class: cls, fill }, g);
+  }
+
+  // ---------- tooltip ----------
+
+  const tip = document.getElementById("tip");
+  function bindTip(node, html) {
+    const show = (e) => {
+      tip.innerHTML = html;
+      tip.hidden = false;
+      const pt = e.touches ? e.touches[0] : e;
+      const r = tip.getBoundingClientRect();
+      let x = pt.clientX + 14, y = pt.clientY + 14;
+      if (x + r.width > innerWidth - 8) x = pt.clientX - r.width - 14;
+      if (y + r.height > innerHeight - 8) y = pt.clientY - r.height - 14;
+      tip.style.left = Math.max(8, x) + "px";
+      tip.style.top = Math.max(8, y) + "px";
+    };
+    node.addEventListener("mousemove", show);
+    node.addEventListener("touchstart", show, { passive: true });
+    node.addEventListener("mouseleave", () => (tip.hidden = true));
+  }
+  document.addEventListener("touchstart", (e) => { if (!e.target.closest("svg")) tip.hidden = true; }, { passive: true });
+
+  const key = (v) => `<span class="k" style="background:var(--${v})"></span>`;
+
+  // ---------- charts ----------
+
+  function drawTimeline(days) {
+    const box = document.getElementById("timeline");
+    const rows = days.filter((d) => d.napLogged || d.bed != null);
+    const narrow = box.clientWidth < 520;
+    const L = narrow ? 58 : 72, R = 8, T = 22, rowH = 30, barH = 16;
+    const H = T + rows.length * rowH + 4;
+    const { svg, w } = svgFor(box, H);
+    const plotW = w - L - R;
+    const x = (m) => L + (m / DAY) * plotW; // m = minutes since noon
+    const step = narrow ? 360 : 180;
+    for (let m = 0; m <= DAY; m += step) {
+      el("line", { x1: x(m), x2: x(m), y1: T - 6, y2: H, class: "grid" }, svg);
+      text(svg, x(m), 12, tickLabel(720 + m), { "text-anchor": m === 0 ? "start" : m === DAY ? "end" : "middle" });
+    }
+    rows.forEach((d, i) => {
+      const y = T + i * rowH;
+      const g = el("g", { class: "row" }, svg);
+      const start = d.base + 720, end = start + DAY;
+      const clip = (s, e) => [Math.max(s, start), Math.min(e, end)];
+      text(g, 0, y + rowH / 2 + 4, dayLabel(d.date), { class: "row-label" });
+      const by = y + (rowH - barH) / 2;
+      const parts = [];
+      d.naps.forEach((n) => {
+        const [s, e] = clip(n.s, n.e);
+        if (e > s) parts.push({ s, e, kind: "nap", tip: `<b>${n.main ? "Nap" : "Extra nap"}</b><br>${key("nap")}${clock(n.s)} – ${clock(n.e)} · ${dur(n.e - n.s)}` });
+      });
+      // morning naps logged on the next day appear on this row's morning side
+      const next = days.find((x) => x.base === d.base + DAY);
+      if (next) next.naps.forEach((n) => {
+        const [s, e] = clip(n.s, n.e);
+        if (e > s) parts.push({ s, e, kind: "nap", tip: `<b>${dayLabel(next.date)} morning nap</b><br>${key("nap")}${clock(n.s)} – ${clock(n.e)} · ${dur(n.e - n.s)}` });
+      });
+      if (d.bed != null) {
+        const nightEnd = d.nextWake != null ? d.nextWake : null;
+        const wk = d.wakings.slice().sort((a, b) => a.s - b.s);
+        if (nightEnd != null) {
+          let cur = d.bed;
+          wk.forEach((wv) => {
+            if (wv.s > cur) parts.push({ s: cur, e: wv.s, kind: "night" });
+            cur = Math.max(cur, wv.e);
+          });
+          if (nightEnd > cur) parts.push({ s: cur, e: nightEnd, kind: "night" });
+        }
+        const nightTip = `<b>${dayLabel(d.date)} night</b><br>${key("night")}Asleep ${clock(d.bed)}` +
+          (nightEnd != null ? `, up ${clock(nightEnd)}<br>Night sleep ${dur(d.nightMin)}` : "<br>Morning wake not logged yet") +
+          (wk.length ? `<br>Awake at night: ${wk.map((v) => (v.ranged ? `${clock(v.s)}–${clock(v.e)}` : `${clock(v.s)} (brief)`)).join(", ")}` : "<br>No night wakings");
+        parts.forEach((p) => { if (p.kind === "night") p.tip = nightTip; });
+        wk.forEach((wv) => parts.push({
+          s: wv.s, e: wv.e, kind: "awake",
+          tip: `<b>Awake during the night</b><br>${key("awake")}${wv.ranged ? `${clock(wv.s)} – ${clock(wv.e)} · ${dur(wv.e - wv.s)}` : `${clock(wv.s)}, brief (counted as ${BRIEF_MIN}m)`}`,
+        }));
+        if (nightEnd == null) parts.push({ s: d.bed, e: d.bed + 4, kind: "night", tip: nightTip });
+      }
+      if (d.rest && !parts.some((p) => p.kind === "nap")) {
+        const t = text(g, x(90), by + barH - 3, "rest day", { "font-size": 11 });
+        t.setAttribute("font-style", "italic");
+      }
+      parts.forEach((p) => {
+        const x1 = x(p.s - start), x2 = x(p.e - start);
+        // 1px surface gap on each side of every segment, so touching parts read apart
+        const r = pill(g, x1 + 1, x2 - 1, by, barH, "", `var(--${p.kind})`);
+        if (p.tip) {
+          const hit = el("rect", { x: Math.min(x1, x2 - 12), y, width: Math.max(12, x2 - x1), height: rowH, class: "hit" }, g);
+          bindTip(hit, p.tip);
+          hit.addEventListener("mouseenter", () => r.setAttribute("opacity", "0.8"));
+          hit.addEventListener("mouseleave", () => r.removeAttribute("opacity"));
+        }
+      });
+    });
+  }
+
+  // Single-series clock-time line chart. values: [{date, min, tip}]; later times plot higher.
+  function drawClockLine(id, days, pick, color, refMin) {
+    const box = document.getElementById(id);
+    const pts = days.map((d) => ({ d, v: pick(d) })).filter((p) => p.v != null);
+    const L = 52, R = 14, T = 12, B = 26, H = 210;
+    const { svg, w } = svgFor(box, H);
+    if (!pts.length) { text(svg, L, 40, "No data yet"); return; }
+    let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+    lo = Math.floor((lo - 15) / 60) * 60; hi = Math.ceil((hi + 15) / 60) * 60;
+    if (hi - lo < 120) hi = lo + 120;
+    const allDays = days.filter((d) => d.date);
+    const n = allDays.length;
+    const x = (i) => L + (n === 1 ? (w - L - R) / 2 : (i / (n - 1)) * (w - L - R));
+    const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+    const tickStep = hi - lo > 300 ? 120 : 60;
+    for (let v = lo; v <= hi; v += tickStep) {
+      el("line", { x1: L, x2: w - R, y1: y(v), y2: y(v), class: "grid" }, svg);
+      text(svg, L - 8, y(v) + 4, tickLabel(v), { "text-anchor": "end" });
+    }
+    if (refMin != null && refMin > lo && refMin < hi && (refMin - lo) % tickStep !== 0) {
+      el("line", { x1: L, x2: w - R, y1: y(refMin), y2: y(refMin), class: "axis" }, svg);
+    }
+    const every = Math.ceil(n / Math.max(2, Math.floor((w - L - R) / 46)));
+    allDays.forEach((d, i) => {
+      if (showTick(i, n, every)) text(svg, x(i), H - 8, md(d.date), { "text-anchor": "middle" });
+    });
+    el("line", { x1: L, x2: w - R, y1: H - B, y2: H - B, class: "axis" }, svg);
+    const idx = (d) => allDays.indexOf(d);
+    let path = "";
+    pts.forEach((p, i) => {
+      const gap = i > 0 && idx(p.d) - idx(pts[i - 1].d) > 1;
+      path += `${i === 0 || gap ? "M" : "L"}${x(idx(p.d))},${y(p.v)}`;
+    });
+    el("path", { d: path, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }, svg);
+    pts.forEach((p) => {
+      const cx = x(idx(p.d)), cy = y(p.v);
+      const dot = el("circle", { cx, cy, r: 4.5, fill: color, stroke: "var(--surface-1)", "stroke-width": 2 }, svg);
+      const hit = el("circle", { cx, cy, r: 14, class: "hit" }, svg);
+      bindTip(hit, `<b>${dayLabel(p.d.date)}</b><br>${clock(p.v)}`);
+      hit.addEventListener("mouseenter", () => dot.setAttribute("r", 6));
+      hit.addEventListener("mouseleave", () => dot.setAttribute("r", 4.5));
+    });
+  }
+
+  function drawTotals(days) {
+    const box = document.getElementById("totals");
+    const rows = days.filter((d) => d.day24);
+    const L = 34, R = 8, T = 10, B = 26, H = 220;
+    const { svg, w } = svgFor(box, H);
+    if (!rows.length) { text(svg, L, 40, "Needs two nights in a row logged"); return; }
+    const maxH = Math.max(12, Math.ceil(Math.max(...rows.map((d) => d.day24.total)) / 60 / 2) * 2);
+    const y = (min) => T + (1 - min / 60 / maxH) * (H - T - B);
+    for (let h = 0; h <= maxH; h += 2) {
+      el("line", { x1: L, x2: w - R, y1: y(h * 60), y2: y(h * 60), class: h === 0 ? "axis" : "grid" }, svg);
+      text(svg, L - 8, y(h * 60) + 4, String(h), { "text-anchor": "end" });
+    }
+    const band = (w - L - R) / rows.length;
+    const bw = Math.min(24, band * 0.6);
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((w - L - R) / 46)));
+    rows.forEach((d, i) => {
+      const s = d.day24;
+      const cx = L + band * (i + 0.5), x0 = cx - bw / 2;
+      const yNight = y(s.night);
+      // night from the baseline (square), nap on top with a 2px surface gap and a rounded cap
+      if (s.nap > 0) {
+        el("rect", { x: x0, y: yNight, width: bw, height: y(0) - yNight, fill: "var(--night)" }, svg);
+        const top = y(s.total), h = yNight - 2 - top;
+        if (h > 0) el("path", { d: roundTop(x0, top, bw, h, 4), fill: "var(--nap)" }, svg);
+      } else {
+        el("path", { d: roundTop(x0, yNight, bw, y(0) - yNight, 4), fill: "var(--night)" }, svg);
+      }
+      if (showTick(i, rows.length, every)) text(svg, cx, H - 8, md(d.date), { "text-anchor": "middle" });
+      const hit = el("rect", { x: cx - band / 2, y: T, width: band, height: H - T - B, class: "hit" }, svg);
+      bindTip(hit, `<b>${dayLabel(d.date)}, midnight to midnight</b>` +
+        `<br>${key("night")}Until ${clock(d.wake)} wake-up: ${dur(s.morning)}` +
+        `<br>${key("nap")}Nap: ${s.nap ? dur(s.nap) : d.rest ? "rest day" : "–"}` +
+        `<br>${key("night")}From ${clock(d.bed)} to midnight: ${dur(s.evening)}` +
+        `<br><b>Total ${dur(s.total)}</b>`);
+    });
+  }
+  // Every `every`-th label, plus the last one only when it won't crowd its neighbor.
+  function showTick(i, n, every) {
+    const last = n - 1, anchor = Math.floor(last / every) * every;
+    const roomy = last - anchor === 0 || last - anchor > every / 2;
+    if (i === last) return true;
+    if (i === anchor && !roomy) return false; // too close to the last label: drop it
+    return i % every === 0;
+  }
+  function roundTop(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+
+  // ---------- tiles & table ----------
+
+  function tiles(days) {
+    const recent = days.slice(-7);
+    const stat = (set) => {
+      const wakes = set.filter((d) => d.wake != null).map((d) => d.wake - d.base);
+      const beds = set.filter((d) => d.bed != null).map((d) => d.bed - d.base);
+      const nights = set.filter((d) => d.nightMin != null);
+      const totals = set.filter((d) => d.day24).map((d) => d.day24.total);
+      const napDays = set.filter((d) => d.napLogged);
+      const wakeLogged = set.filter((d) => d.wakingsLogged && d.bed != null);
+      return {
+        wake: avg(wakes), bed: avg(beds),
+        night: avg(nights.map((d) => d.nightMin)), total: avg(totals),
+        naps: napDays.filter((d) => !d.rest && d.napMin > 0).length, napOf: napDays.length,
+        napLen: avg(napDays.filter((d) => d.naps.some((n) => n.main)).map((d) => d.naps.find((n) => n.main)).map((n) => n.e - n.s)),
+        woke: wakeLogged.filter((d) => d.wakings.length).length, wokeOf: wakeLogged.length,
+      };
+    };
+    const a = stat(days), r = stat(recent);
+    const same = days.length <= 7;
+    const tag = same ? "" : " (last 7 days)";
+    const items = [
+      ["Average wake time", a.wake == null ? "–" : clock(a.wake), same ? `${days.filter((d) => d.wake != null).length} mornings` : `${r.wake == null ? "–" : clock(r.wake)}${tag}`],
+      ["Average bedtime", a.bed == null ? "–" : clock(a.bed), same ? `${days.filter((d) => d.bed != null).length} evenings` : `${r.bed == null ? "–" : clock(r.bed)}${tag}`],
+      ["Average sleep per 24 hours", dur(a.total), `Average night ${dur(a.night)}`],
+      ["Naps", `${a.naps} of ${a.napOf} days`, a.napLen == null ? "" : `Average nap ${dur(a.napLen)}`],
+      ["Nights with a waking", `${a.woke} of ${a.wokeOf}`, same ? "" : `${r.woke} of ${r.wokeOf}${tag}`],
+    ];
+    document.getElementById("tiles").innerHTML = items.map(([l, v, m]) =>
+      `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="more">${m}</div></div>`).join("");
+  }
+
+  function table(days) {
+    const head = ["Date", "Wake", "Nap", "Bedtime", "Night wakings", "Night sleep", "24h total", "Notes"];
+    const body = days.slice().reverse().map((d) => {
+      const nap = d.rest ? "rest" : d.naps.filter((n) => n.main).map((n) => `${clock(n.s)}–${clock(n.e)}`).join("") || "–";
+      const extra = d.naps.filter((n) => !n.main).map((n) => `+ ${clock(n.s)}–${clock(n.e)}`).join(" ");
+      const wk = !d.wakingsLogged ? "–" : d.wakings.length
+        ? d.wakings.map((v) => (v.ranged ? `${clock(v.s)}–${clock(v.e)}` : `${clock(v.s)} brief`)).join(", ") : "none";
+      return `<tr><td>${dayLabel(d.date)}</td><td>${d.wake == null ? "–" : clock(d.wake)}</td>` +
+        `<td>${nap}${extra ? `<br><span class="muted">${extra}</span>` : ""}</td>` +
+        `<td>${d.bed == null ? "–" : clock(d.bed)}</td><td>${wk}</td><td>${dur(d.nightMin)}</td><td>${dur(d.day24 && d.day24.total)}</td>` +
+        `<td class="notes">${esc(d.r.notes || "")}</td></tr>`;
+    });
+    document.getElementById("log").innerHTML =
+      `<thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body.join("")}</tbody>`;
+  }
+
+  function editLink() {
+    const m = /^([^.]+)\.github\.io$/.exec(location.hostname);
+    if (!m) return;
+    const repo = location.pathname.split("/").filter(Boolean)[0] || `${m[1]}.github.io`;
+    document.getElementById("edit-hint").innerHTML =
+      `The data comes from <a href="sleep_log.csv">sleep_log.csv</a>. ` +
+      `<a href="https://github.com/${m[1]}/${repo}/edit/main/sleep_log.csv">Add a day on GitHub</a>.`;
+  }
+
+  // ---------- go ----------
+
+  let DAYS = [];
+  function render() {
+    drawTimeline(DAYS);
+    drawClockLine("bedtime", DAYS, (d) => (d.bed == null ? null : d.bed - d.base), "var(--night)", DAY);
+    drawClockLine("waketime", DAYS, (d) => (d.wake == null ? null : d.wake - d.base), "var(--awake)");
+    drawTotals(DAYS);
+  }
+
+  function start(txt, note) {
+    DAYS = buildDays(parseCSV(txt));
+    if (!DAYS.length) throw new Error("no rows");
+    const first = DAYS[0].date, last = DAYS[DAYS.length - 1].date;
+    document.getElementById("range").innerHTML =
+      `${dayLabel(first)} to ${dayLabel(last)}, ${last.getFullYear()} · ${DAYS.length} days logged` +
+      (note ? `<br><span class="muted">${note}</span>` : "");
+    tiles(DAYS);
+    table(DAYS);
+    editLink();
+    render();
+  }
+  let t;
+  addEventListener("resize", () => { if (DAYS.length) { clearTimeout(t); t = setTimeout(render, 120); } });
+
+  const embedded = (document.getElementById("embedded-data") || {}).textContent || "";
+  const hasEmbedded = /\bdate\b/.test(embedded);
+  fetch("sleep_log.csv", { cache: "no-store" })
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then((txt) => start(txt))
+    .catch((e) => {
+      if (hasEmbedded) {
+        start(embedded, "Showing the copy of sleep_log.csv saved inside this page. Rows added to the CSV since then appear on the live site, or locally after running embed_data.py.");
+      } else {
+        document.getElementById("range").innerHTML =
+          `<span class="error">Couldn't load sleep_log.csv (${esc(e.message)}).</span>`;
+      }
+    });
+})();
+  </script>
 </body>
 </html>

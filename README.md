@@ -1,6 +1,6 @@
 # Jamie's sleep tracker
 
-A one-page site that reads `sleep_log.csv` and draws summary tiles, a noon-to-noon sleep timeline, bedtime and wake-time trends, total sleep per day, and the full log.
+A one-page site that reads `sleep_log.csv` and draws summary tiles, a noon-to-noon sleep timeline, bedtime and wake-time trends, total sleep in each 24 hours (midnight to midnight), and the full log.
 
 ## Adding a day
 
@@ -19,19 +19,23 @@ Add one row to `sleep_log.csv`. Each row is one day: that morning's wake time, t
 
 24-hour times (`22:15`) are clearest. The page also understands `10:15pm`, `1245pm` and `1ish`.
 
-Night sleep needs the **next** day's wake time, so a night's totals show up once the next morning is logged.
+Night sleep needs the **next** day's wake time, so a night's totals show up once the next morning is logged. A day's 24-hour total needs the night before it and that day's bedtime.
 
 **On GitHub:** open `sleep_log.csv` in the repo, click the pencil icon, add the line, then click **Commit changes**. The site updates in about a minute. Once the site is live, the "Add a day on GitHub" link at the bottom of the page opens the edit screen directly.
 
 ## Previewing on your computer
 
-The page loads the CSV, so it needs a small web server; double-clicking `index.html` won't work.
+Double-click `index.html`. Opened as a file, the page can't read `sleep_log.csv` directly, so it uses a copy of the data saved inside the page. After you edit the CSV, refresh that copy:
 
 ```bash
-cd ~/Documents/research/jamie-sleep && python3 -m http.server 8517
+python3 embed_data.py
 ```
 
-Then open http://localhost:8517.
+To have the page read the CSV directly, as the live site does, run a small local server and open http://localhost:8517:
+
+```bash
+python3 -m http.server 8517
+```
 
 ## Publishing with GitHub Pages (one time)
 
@@ -53,7 +57,6 @@ The page is public to anyone with the link, but it isn't listed anywhere.
 
 ## Files
 
-- `index.html`: the page layout
-- `assets/app.js`: reads the CSV, works out the sleep totals, draws the charts (plain SVG, no libraries)
-- `assets/style.css`: styling, with automatic dark mode
+- `index.html`: the whole page (layout, styling, charts, and a saved copy of the data)
 - `sleep_log.csv`: the data
+- `embed_data.py`: copies the CSV into `index.html` for opening it as a file

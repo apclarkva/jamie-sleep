@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jamie's sleep</title>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <main class="viz-root">
+    <header class="page-head">
+      <h1>Jamie's sleep</h1>
+      <p class="sub" id="range">Loading…</p>
+    </header>
+
+    <section class="tiles" id="tiles" aria-label="Summary"></section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Each night, noon to noon</h2>
+        <p class="hint">One row per day: that afternoon's nap, the night that follows, and the next morning's wake-up.</p>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw night"></i>Asleep at night</span>
+          <span><i class="sw nap"></i>Nap</span>
+          <span><i class="sw awake"></i>Awake during the night</span>
+        </div>
+      </div>
+      <div class="chart" id="timeline"></div>
+    </section>
+
+    <div class="pair">
+      <section class="card">
+        <div class="card-head">
+          <h2>Bedtime</h2>
+          <p class="hint">Time asleep each evening</p>
+        </div>
+        <div class="chart" id="bedtime"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Wake time</h2>
+          <p class="hint">Time up each morning</p>
+        </div>
+        <div class="chart" id="waketime"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Total sleep per day, in hours</h2>
+        <p class="hint">That day's nap plus the night that starts that evening, minus time awake. A short waking with no end time counts as 10 minutes.</p>
+        <div class="legend" aria-hidden="true">
+          <span><i class="sw night"></i>Night</span>
+          <span><i class="sw nap"></i>Nap</span>
+        </div>
+      </div>
+      <div class="chart" id="totals"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Log</h2>
+        <p class="hint" id="edit-hint">The data comes from <a href="sleep_log.csv">sleep_log.csv</a>.</p>
+      </div>
+      <div class="table-wrap"><table id="log"></table></div>
+    </section>
+  </main>
+  <div class="tip" id="tip" role="tooltip" hidden></div>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Jamie's sleep tracker
 
-A one-page site that reads `sleep_log.csv` and draws summary tiles, a noon-to-noon sleep timeline, bedtime and wake-time trends, total sleep in each 24 hours (midnight to midnight), and the full log.
+A one-page site that reads `sleep_log.csv` and draws summary tiles, a 9am-to-9am sleep timeline, bedtime and wake-time trends, total sleep in each 24 hours (9am to 9am), and the full log.
 
 ## Adding a day
 
@@ -19,7 +19,7 @@ Add one row to `sleep_log.csv`. Each row is one day: that morning's wake time, t
 
 24-hour times (`22:15`) are clearest. The page also understands `10:15pm`, `1245pm` and `1ish`.
 
-Night sleep needs the **next** day's wake time, so a night's totals show up once the next morning is logged. A day's 24-hour total needs the night before it and that day's bedtime.
+Night sleep needs the **next** day's wake time, so a night's totals show up once the next morning is logged. A day's 24-hour total (9am to 9am) needs that day's nap or `rest`, its bedtime, and the next morning's wake time.
 
 **On GitHub:** open `sleep_log.csv` in the repo, click the pencil icon, add the line, then click **Commit changes**. The site updates in about a minute. Once the site is live, the "Add a day on GitHub" link at the bottom of the page opens the edit screen directly.
 

@@ -126,8 +126,8 @@ td.notes { white-space: normal; min-width: 180px; color: var(--text-secondary); 
 
     <section class="card">
       <div class="card-head">
-        <h2>Each night, noon to noon</h2>
-        <p class="hint">One row per day: that afternoon's nap, the night that follows, and the next morning's wake-up.</p>
+        <h2>Each day and night, 9am to 9am</h2>
+        <p class="hint">One row per day: that day's nap, the night that follows, and the next morning's wake-up.</p>
         <div class="legend" aria-hidden="true">
           <span><i class="sw night"></i>Asleep at night</span>
           <span><i class="sw nap"></i>Nap</span>
@@ -156,8 +156,8 @@ td.notes { white-space: normal; min-width: 180px; color: var(--text-secondary); 
 
     <section class="card">
       <div class="card-head">
-        <h2>Total sleep in each 24 hours, midnight to midnight</h2>
-        <p class="hint">Hours asleep in each calendar day: the end of the previous night, the nap, and the start of that night up to midnight, minus time awake. A short waking with no end time counts as 10 minutes.</p>
+        <h2>Total sleep in each 24 hours, 9am to 9am</h2>
+        <p class="hint">Hours asleep from 9am one day to 9am the next: the nap plus the night that follows, minus time awake. A short waking with no end time counts as 10 minutes.</p>
         <div class="legend" aria-hidden="true">
           <span><i class="sw night"></i>Night</span>
           <span><i class="sw nap"></i>Nap</span>
@@ -198,6 +198,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
 
   const BRIEF_MIN = 10; // a waking logged without an end time counts as 10 minutes
   const DAY = 1440;
+  const DAY_START = 9 * 60; // each "day" in the charts runs 9am to 9am
   const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
   const NS = "http://www.w3.org/2000/svg";
 
@@ -334,19 +335,20 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
       d.napLogged = d.rest || d.naps.some((n) => n.main);
       d.totalMin = d.nightMin == null ? null : d.nightMin + d.napMin;
     });
-    // Sleep inside each calendar day, midnight to midnight: the end of last night,
-    // that day's naps, and the start of that night (up to midnight).
+    // Sleep in each 24 hours from 9am to 9am: that day's naps and the night that follows.
+    // Sleep past 9am at either end (a late wake-up) is counted in the day it falls in.
     const ov = (s, e, a, b) => Math.max(0, Math.min(e, b) - Math.max(s, a));
-    const nightIn = (n, end, a, b) =>
-      ov(n.bed, end, a, b) - n.wakings.reduce((t, w) => t + ov(Math.max(w.s, n.bed), Math.min(w.e, end), a, b), 0);
+    const nightIn = (n, a, b) =>
+      ov(n.bed, n.nextWake, a, b) - n.wakings.reduce((t, w) => t + ov(Math.max(w.s, n.bed), Math.min(w.e, n.nextWake), a, b), 0);
     days.forEach((d) => {
-      const a = d.base, b = d.base + DAY;
+      const a = d.base + DAY_START, b = a + DAY;
       const prev = days.find((x) => x.base === d.base - DAY);
-      if (!prev || prev.nightMin == null || d.bed == null || !(d.napLogged || d.naps.length)) { d.day24 = null; return; }
-      const morning = nightIn(prev, prev.nextWake, a, b);
-      const evening = nightIn(d, d.nextWake != null ? d.nextWake : b, a, b);
-      const nap = d.naps.reduce((t, n) => t + ov(n.s, n.e, a, b), 0);
-      d.day24 = { morning, evening, night: morning + evening, nap, total: morning + evening + nap };
+      const next = days.find((x) => x.base === d.base + DAY);
+      const tailKnown = d.wake != null && d.wake <= a ? true : prev && prev.nightMin != null;
+      if (d.nightMin == null || !tailKnown || !(d.napLogged || d.naps.length)) { d.day24 = null; return; }
+      const night = nightIn(d, a, b) + (prev && prev.nightMin != null ? nightIn(prev, a, b) : 0);
+      const nap = d.naps.concat(next ? next.naps : []).reduce((t, n) => t + ov(n.s, n.e, a, b), 0);
+      d.day24 = { night, nap, total: night + nap };
     });
     return days;
   }
@@ -433,16 +435,16 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
     const H = T + rows.length * rowH + 4;
     const { svg, w } = svgFor(box, H);
     const plotW = w - L - R;
-    const x = (m) => L + (m / DAY) * plotW; // m = minutes since noon
+    const x = (m) => L + (m / DAY) * plotW; // m = minutes since 9am
     const step = narrow ? 360 : 180;
     for (let m = 0; m <= DAY; m += step) {
       el("line", { x1: x(m), x2: x(m), y1: T - 6, y2: H, class: "grid" }, svg);
-      text(svg, x(m), 12, tickLabel(720 + m), { "text-anchor": m === 0 ? "start" : m === DAY ? "end" : "middle" });
+      text(svg, x(m), 12, tickLabel(DAY_START + m), { "text-anchor": m === 0 ? "start" : m === DAY ? "end" : "middle" });
     }
     rows.forEach((d, i) => {
       const y = T + i * rowH;
       const g = el("g", { class: "row" }, svg);
-      const start = d.base + 720, end = start + DAY;
+      const start = d.base + DAY_START, end = start + DAY;
       const clip = (s, e) => [Math.max(s, start), Math.min(e, end)];
       text(g, 0, y + rowH / 2 + 4, dayLabel(d.date), { class: "row-label" });
       const by = y + (rowH - barH) / 2;
@@ -451,7 +453,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
         const [s, e] = clip(n.s, n.e);
         if (e > s) parts.push({ s, e, kind: "nap", tip: `<b>${n.main ? "Nap" : "Extra nap"}</b><br>${key("nap")}${clock(n.s)} – ${clock(n.e)} · ${dur(n.e - n.s)}` });
       });
-      // morning naps logged on the next day appear on this row's morning side
+      // an early-morning nap logged on the next day (before 9am) belongs to this row
       const next = days.find((x) => x.base === d.base + DAY);
       if (next) next.naps.forEach((n) => {
         const [s, e] = clip(n.s, n.e);
@@ -479,7 +481,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
         if (nightEnd == null) parts.push({ s: d.bed, e: d.bed + 4, kind: "night", tip: nightTip });
       }
       if (d.rest && !parts.some((p) => p.kind === "nap")) {
-        const t = text(g, x(90), by + barH - 3, "rest day", { "font-size": 11 });
+        const t = text(g, x(225), by + barH - 3, "rest day", { "font-size": 11 });
         t.setAttribute("font-style", "italic");
       }
       parts.forEach((p) => {
@@ -569,10 +571,9 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
       }
       if (showTick(i, rows.length, every)) text(svg, cx, H - 8, md(d.date), { "text-anchor": "middle" });
       const hit = el("rect", { x: cx - band / 2, y: T, width: band, height: H - T - B, class: "hit" }, svg);
-      bindTip(hit, `<b>${dayLabel(d.date)}, midnight to midnight</b>` +
-        `<br>${key("night")}Until ${clock(d.wake)} wake-up: ${dur(s.morning)}` +
+      bindTip(hit, `<b>${dayLabel(d.date)} 9am to ${md(new Date(d.date.getTime() + 864e5))} 9am</b>` +
         `<br>${key("nap")}Nap: ${s.nap ? dur(s.nap) : d.rest ? "rest day" : "–"}` +
-        `<br>${key("night")}From ${clock(d.bed)} to midnight: ${dur(s.evening)}` +
+        `<br>${key("night")}Night, ${clock(d.bed)} to ${clock(d.nextWake)}: ${dur(s.night)}` +
         `<br><b>Total ${dur(s.total)}</b>`);
     });
   }
@@ -614,7 +615,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
     const items = [
       ["Average wake time", a.wake == null ? "–" : clock(a.wake), same ? `${days.filter((d) => d.wake != null).length} mornings` : `${r.wake == null ? "–" : clock(r.wake)}${tag}`],
       ["Average bedtime", a.bed == null ? "–" : clock(a.bed), same ? `${days.filter((d) => d.bed != null).length} evenings` : `${r.bed == null ? "–" : clock(r.bed)}${tag}`],
-      ["Average sleep per 24 hours", dur(a.total), `Average night ${dur(a.night)}`],
+      ["Average sleep per 24 hours, 9am to 9am", dur(a.total), `Average night ${dur(a.night)}`],
       ["Naps", `${a.naps} of ${a.napOf} days`, a.napLen == null ? "" : `Average nap ${dur(a.napLen)}`],
       ["Nights with a waking", `${a.woke} of ${a.wokeOf}`, same ? "" : `${r.woke} of ${r.wokeOf}${tag}`],
     ];

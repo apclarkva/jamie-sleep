@@ -50,11 +50,12 @@ a { color: var(--link); }
 .page-head h1 { margin: 0; font-size: 28px; font-weight: 650; }
 .page-head .sub { margin: 4px 0 0; color: var(--text-secondary); }
 
+.tiles-head { margin: 22px 0 8px; font-size: 13px; color: var(--text-secondary); }
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
-  margin: 22px 0;
+  margin: 0 0 22px;
 }
 .tile, .card {
   background: var(--surface-1);
@@ -122,7 +123,8 @@ td.notes { white-space: normal; min-width: 180px; color: var(--text-secondary); 
       <p class="sub" id="range">Loading…</p>
     </header>
 
-    <section class="tiles" id="tiles" aria-label="Summary"></section>
+    <p class="tiles-head" id="tiles-head"></p>
+    <section class="tiles" id="tiles" aria-label="Summary for the last 7 days"></section>
 
     <section class="card">
       <div class="card-head">
@@ -596,7 +598,9 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
   // ---------- tiles & table ----------
 
   function tiles(days) {
-    const recent = days.slice(-7);
+    // The last 7 calendar days, ending on the latest logged day.
+    const lastBase = days[days.length - 1].base;
+    const recent = days.filter((d) => d.base > lastBase - 7 * DAY);
     const stat = (set) => {
       const wakes = set.filter((d) => d.wake != null).map((d) => d.wake - d.base);
       const beds = set.filter((d) => d.bed != null).map((d) => d.bed - d.base);
@@ -613,15 +617,16 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
       };
     };
     const a = stat(days), r = stat(recent);
-    const same = days.length <= 7;
-    const tag = same ? "" : " (last 7 days)";
+    const t = (v) => (v == null ? "–" : clock(v));
     const items = [
-      ["Average wake time", a.wake == null ? "–" : clock(a.wake), same ? `${days.filter((d) => d.wake != null).length} mornings` : `${r.wake == null ? "–" : clock(r.wake)}${tag}`],
-      ["Average bedtime", a.bed == null ? "–" : clock(a.bed), same ? `${days.filter((d) => d.bed != null).length} evenings` : `${r.bed == null ? "–" : clock(r.bed)}${tag}`],
-      ["Average sleep per 24 hours, 9am to 9am", dur(a.total), `Average night ${dur(a.night)}`],
-      ["Naps", `${a.naps} of ${a.napOf} days`, a.napLen == null ? "" : `Average nap ${dur(a.napLen)}`],
-      ["Nights with a waking", `${a.woke} of ${a.wokeOf}`, same ? "" : `${r.woke} of ${r.wokeOf}${tag}`],
+      ["Average wake time", t(r.wake), `All time ${t(a.wake)}`],
+      ["Average bedtime", t(r.bed), `All time ${t(a.bed)}`],
+      ["Average sleep per 24 hours, 9am to 9am", dur(r.total), `All time ${dur(a.total)}`],
+      ["Naps", `${r.naps} of ${r.napOf} days`, `All time ${a.naps} of ${a.napOf} days`],
+      ["Nights with a waking", `${r.woke} of ${r.wokeOf}`, `All time ${a.woke} of ${a.wokeOf}`],
     ];
+    document.getElementById("tiles-head").textContent =
+      `Last 7 days: ${dayLabel(recent[0].date)} to ${dayLabel(recent[recent.length - 1].date)}`;
     document.getElementById("tiles").innerHTML = items.map(([l, v, m]) =>
       `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div><div class="more">${m}</div></div>`).join("");
   }

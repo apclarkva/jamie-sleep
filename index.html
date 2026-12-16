@@ -77,9 +77,9 @@ a { color: var(--link); }
 .sw.nap { background: var(--nap); }
 .sw.awake { background: var(--awake); }
 
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
 .pair .card { margin-bottom: 16px; }
-@media (max-width: 680px) { .pair { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 860px) { .pair { grid-template-columns: 1fr; gap: 0; } }
 
 .chart { margin-top: 10px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -153,6 +153,13 @@ td.notes { white-space: normal; min-width: 180px; color: var(--text-secondary); 
           <p class="hint">Time up each morning</p>
         </div>
         <div class="chart" id="waketime"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2>Overnight sleep</h2>
+          <p class="hint">Hours asleep from bedtime to the next morning, minus wakings</p>
+        </div>
+        <div class="chart" id="nights"></div>
       </section>
     </div>
 
@@ -563,7 +570,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
     }
     const band = (w - L - R) / rows.length;
     const bw = Math.min(24, band * 0.6);
-    const every = Math.ceil(rows.length / Math.max(2, Math.floor((w - L - R) / 46)));
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((w - L - R) / 60)));
     rows.forEach((d, i) => {
       const s = d.day24;
       const cx = L + band * (i + 0.5), x0 = cx - bw / 2;
@@ -582,6 +589,30 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
         `<br>${key("nap")}Nap: ${s.nap ? dur(s.nap) : d.rest ? "rest day" : "–"}` +
         `<br>${key("night")}Night, ${clock(d.bed)} to ${clock(d.nextWake)}: ${dur(s.night)}` +
         `<br><b>Total ${dur(s.total)}</b>`);
+    });
+  }
+  function drawNights(days) {
+    const box = document.getElementById("nights");
+    const rows = days.filter((d) => d.nightMin != null);
+    const L = 34, R = 8, T = 12, B = 26, H = 210;
+    const { svg, w } = svgFor(box, H);
+    if (!rows.length) { text(svg, L, 40, "No full nights yet"); return; }
+    const maxH = Math.max(12, Math.ceil(Math.max(...rows.map((d) => d.nightMin)) / 60 / 2) * 2);
+    const y = (min) => T + (1 - min / 60 / maxH) * (H - T - B);
+    for (let h = 0; h <= maxH; h += 2) {
+      el("line", { x1: L, x2: w - R, y1: y(h * 60), y2: y(h * 60), class: h === 0 ? "axis" : "grid" }, svg);
+      text(svg, L - 8, y(h * 60) + 4, String(h), { "text-anchor": "end" });
+    }
+    const band = (w - L - R) / rows.length;
+    const bw = Math.min(20, band * 0.6);
+    const every = Math.ceil(rows.length / Math.max(2, Math.floor((w - L - R) / 60)));
+    rows.forEach((d, i) => {
+      const cx = L + band * (i + 0.5), top = y(d.nightMin);
+      el("path", { d: roundTop(cx - bw / 2, top, bw, y(0) - top, 4), fill: "var(--night)" }, svg);
+      if (showTick(i, rows.length, every)) text(svg, cx, H - 8, md(d.date), { "text-anchor": "middle" });
+      const hit = el("rect", { x: cx - band / 2, y: T, width: band, height: H - T - B, class: "hit" }, svg);
+      bindTip(hit, `<b>Night of ${dayLabel(d.date)}</b><br>${clock(d.bed)} to ${clock(d.nextWake)}` +
+        (d.awakeMin ? `<br>Awake ${dur(d.awakeMin)}` : "") + `<br><b>Asleep ${dur(d.nightMin)}</b>`);
     });
   }
   // Every `every`-th label, plus the last one only when it won't crowd its neighbor.
@@ -665,6 +696,7 @@ date,wake,nap_start,nap_end,extra_nap,bedtime,night_wakings,notes
     drawTimeline(DAYS);
     drawClockLine("bedtime", DAYS, (d) => (d.bed == null ? null : d.bed - d.base), "var(--night)", DAY);
     drawClockLine("waketime", DAYS, (d) => (d.wake == null ? null : d.wake - d.base), "var(--awake)");
+    drawNights(DAYS);
     drawTotals(DAYS);
   }
 
